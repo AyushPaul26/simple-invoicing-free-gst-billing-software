@@ -80,7 +80,7 @@ earlier annual return. A note within this date limit still needs those filing ch
 
 ## Find, share and cancel
 
-The **Credit note feed** on the right has search and filters for status, voucher and dates. **Export CSV** downloads the current page.
+In the **Credit note feed**, search by your note number, the supplier’s credit note number, or part of the customer or supplier name. Search ignores case. Use the status, voucher and date filters to narrow the results. **Export CSV** downloads the matching notes.
 
 **View / Share** opens the note's PDF, with **Share**, **Print** and **Download**.
 

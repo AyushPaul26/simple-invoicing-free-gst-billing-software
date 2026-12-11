@@ -156,6 +156,40 @@ def test_search_matches_the_suppliers_own_number(client, seeded):
     assert result["items"][0]["supplier_credit_note_date"] == "2026-06-02"
 
 
+def test_search_matches_customers_and_suppliers_by_name(client, db_session, seeded):
+    supplier = Buyer(name="Shah Supplies", address="2 Dock Road", phone_number="0000000000")
+    db_session.add(supplier)
+    db_session.flush()
+    inward = db_session.query(CreditNote).filter_by(direction="inward").one()
+    inward.ledger_id = supplier.id
+    db_session.commit()
+
+    assert _numbers(_list(client, search="northWIND", direction="outward")) == [
+        "CN-2025-099", "CN-2026-001",
+    ]
+    assert _numbers(_list(client, search="Traders")) == ["CN-2025-099", "CN-2026-001"]
+    assert _numbers(_list(client, search="Shah", direction="inward")) == ["DN-2026-001"]
+    assert _list(client, search="Gupta")["total"] == 0
+
+
+def test_name_search_preserves_pagination_status_and_literal_wildcards(client, db_session, seeded):
+    _, customer = seeded
+    customer.name = "Northwind 100%_Traders"
+    legacy = db_session.query(CreditNote).filter_by(credit_note_number="CN-2025-099").one()
+    legacy.status = "cancelled"
+    db_session.commit()
+
+    first = _list(client, search="100%_traders", direction="outward", page_size=1)
+    second = _list(client, search="100%_traders", direction="outward", page_size=1, page=2)
+    assert first["total"] == second["total"] == 2
+    assert first["total_pages"] == second["total_pages"] == 2
+    assert sorted(_numbers(first) + _numbers(second)) == ["CN-2025-099", "CN-2026-001"]
+    assert _numbers(_list(client, search="%_", direction="outward", status="active")) == ["CN-2026-001"]
+    assert _numbers(_list(client, search="%_", direction="outward", status="cancelled")) == ["CN-2025-099"]
+    assert _list(client, search="north_ind")["total"] == 0
+    assert _list(client, search="north%traders")["total"] == 0
+
+
 def test_search_still_matches_our_own_number(client, seeded):
     result = _list(client, search="CN-2026")
     assert _numbers(result) == ["CN-2026-001"]
